@@ -1,6 +1,6 @@
 # Toolkit Engine for Meshroom
 
-![Supported Meshroom versions: 2025](https://img.shields.io/badge/Meshroom-2025-blue "Support Meshroom versions")
+![Supported Meshroom versions: 2026](https://img.shields.io/badge/Meshroom-2026-blue "Support Meshroom versions")
 [![Supported Python versions: 3.11](https://img.shields.io/badge/Python-3.11-blue?logo=python&logoColor=f5f5f5)](https://www.python.org/ "Supported Python versions")
 
 
@@ -14,6 +14,13 @@ This repository is a part of the Flow Production Tracking Toolkit.
 ## Using this app in your Setup
 
 To use this engine, you can add the `startup` folder path to the `MESHROOM_PLUGINS_PATH` environment variable.
+
+If your setup already has its own plugin starting the engine, do not add the `startup` folder: only one launcher must be used.
+Copy `startup/meshroom/menu.py` at the root of the `meshroom` folder of your plugin instead.
+
+### Menu
+
+The menu is declared in `startup/meshroom/menu.py`. To display the command of another Toolkit app, add a button with the name of this command.
 
 ## Have a Question?
 Don't hesitate to contact us at https://www.autodesk.com/support

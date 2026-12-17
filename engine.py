@@ -114,10 +114,9 @@ def update_engine_context():
         except tank.TankError:
             message = (
                 "Flow Production Tracking Meshroom Engine could not change "
-                "context from the active document. FPTR menu will be disabled."
+                "context from the active document."
             )
             engine.logger.error(message)
-            engine.create_shotgun_menu(disabled=True)
 
 
 class MeshroomEngine(tank.platform.Engine):
@@ -125,15 +124,13 @@ class MeshroomEngine(tank.platform.Engine):
     Toolkit engine for Meshroom.
     """
 
-    LONG_MENU_NAME = "Flow Production Tracking"
-    SHORT_MENU_NAME = "FPTR"
-    VERSION_OLDEST_COMPATIBLE = 2025
+    VERSION_OLDEST_COMPATIBLE = 2026
 
-    def __init__(self, *args, **kwargs):
-        self._menu_name = self.LONG_MENU_NAME
-        self._menu_generator = None
-
-        super(MeshroomEngine, self).__init__(*args, **kwargs)
+    @property
+    def meshroom_version(self):
+        raw_version = meshroom.__version__
+        version = raw_version.split("+")[0]
+        return version
 
     @property
     def context_change_allowed(self):
@@ -163,7 +160,7 @@ class MeshroomEngine(tank.platform.Engine):
             }
         """
 
-        host_info = {"name": "Meshroom", "version": meshroom.__version__}
+        host_info = {"name": "Meshroom", "version": self.meshroom_version}
         return host_info
 
     @property
@@ -238,10 +235,6 @@ class MeshroomEngine(tank.platform.Engine):
         # TODO show compatibility warning for new versions
         # Read SGTK_COMPATIBILITY_DIALOG_SHOWN to know what to do
 
-        # self._menu_name = self.LONG_MENU_NAME
-        if self.get_setting("use_short_menu_name", False):
-            self._menu_name = self.SHORT_MENU_NAME
-
         if self.get_setting("automatic_context_switch", True):
             # need to watch some scene events in case the engine needs
             # rebuilding:
@@ -256,12 +249,12 @@ class MeshroomEngine(tank.platform.Engine):
                 update_engine_context
             )
 
-            tk_meshroom = self.import_module("tk_meshroom")
-            self._menu_generator = tk_meshroom.MenuGenerator(
-                self, self._menu_name
-            )
-
-        self.create_shotgun_menu()
+        # Commands of the engine itself, e.g. "Open Log Folder"
+        self._engine_commands = {
+            name: command
+            for name, command in self.commands.items()
+            if "app" not in command["properties"]
+        }
 
     def post_context_change(self, old_context, new_context):
         """
@@ -270,8 +263,9 @@ class MeshroomEngine(tank.platform.Engine):
         :param old_context: The context being changed away from.
         :param new_context: The new context being changed to.
         """
-        # restore the open log folder, it get's removed whenever the first time
-        # a context is changed
+        # restore the commands of the engine, Toolkit only keeps the ones of the
+        # apps when the context changes
+        self.commands.update(self._engine_commands)
 
         if self.get_setting("automatic_context_switch", True):
             # We need to stop watching, and then replace with a new watcher
@@ -282,10 +276,6 @@ class MeshroomEngine(tank.platform.Engine):
                 "Registered new open and save callbacks before"
                 " changing context."
             )
-
-            # finally create the menu with the new context if needed
-            if old_context != new_context:
-                self.create_shotgun_menu()
 
             self.sgtk.execute_core_hook_method(
                 tank.platform.constants.CONTEXT_CHANGE_HOOK,
@@ -301,18 +291,3 @@ class MeshroomEngine(tank.platform.Engine):
             meshroom.ui.uiInstance.activeProject.graphChanged.disconnect(
                 update_engine_context
             )
-
-        self._menu_generator.destroy()
-
-    def create_shotgun_menu(self, disabled=False):
-        """
-        Creates the main shotgun menu in meshroom.
-        Note that this only creates the menu, not the child actions
-        :return: bool
-        """
-        # only create the shotgun menu if not in batch mode and menu doesn't
-        # already exist
-        if self.has_ui and self._menu_generator:
-            self._menu_generator.create_menu(disabled=disabled)
-            return True
-        return False
